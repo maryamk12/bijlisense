@@ -1,0 +1,6 @@
+{
+  "name": "BijliSense - AI Electricity Bill Detective",
+  "description": "Decode Pakistani electricity bills in simple English or Urdu, check meter usage projections against your unit limit, and draft formal complaint letters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
