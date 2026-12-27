@@ -12,6 +12,7 @@ export interface ServerlessResponse extends ServerResponse {
 }
 
 function sendJson(res: ServerResponse, statusCode: number, payload: unknown): void {
+  if (res.writableEnded) return;
   const maybeVercel = res as Partial<ServerlessResponse>;
   if (typeof maybeVercel.status === 'function' && typeof maybeVercel.json === 'function') {
     maybeVercel.status(statusCode).json(payload);

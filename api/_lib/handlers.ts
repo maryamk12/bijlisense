@@ -78,6 +78,9 @@ export async function handleDecodeBill(body: unknown): Promise<DecodeBillRespons
         mime_type: 'application/json',
         schema: BILL_DECODER_SCHEMA,
       },
+      generation_config: {
+        thinking_level: 'low',
+      },
       store: false,
     })
   );
@@ -166,6 +169,9 @@ export async function handleExplainCharges(body: unknown): Promise<ExplainCharge
         mime_type: 'application/json',
         schema: EXPLAIN_CHARGES_SCHEMA,
       },
+      generation_config: {
+        thinking_level: 'low',
+      },
       store: false,
     })
   );
@@ -211,6 +217,9 @@ export async function handleReadMeter(body: unknown): Promise<ReadMeterResponse>
         type: 'text',
         mime_type: 'application/json',
         schema: METER_READER_SCHEMA,
+      },
+      generation_config: {
+        thinking_level: 'minimal',
       },
       store: false,
     })
@@ -266,6 +275,9 @@ export async function handleSavingTips(body: unknown): Promise<SavingTipsRespons
         type: 'text',
         mime_type: 'application/json',
         schema: SAVING_TIPS_SCHEMA,
+      },
+      generation_config: {
+        thinking_level: 'low',
       },
       store: false,
     })

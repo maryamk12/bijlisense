@@ -50,22 +50,65 @@ function getErrorMessage(err: unknown): string {
   return '';
 }
 
-export async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
+const REQUEST_TIMEOUT_MS = 45_000;
+const SERVER_RETRY_BUDGET_MS = 50_000;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(
+        new ApiError(
+          504,
+          'The AI analysis took too long and timed out. Please try again with a clearer, closer photo.',
+          'REQUEST_TIMEOUT'
+        )
+      );
+    }, timeoutMs);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+export async function callWithRetry<T>(
+  fn: () => Promise<T>,
+  maxAttempts = 2,
+  timeoutMs = REQUEST_TIMEOUT_MS
+): Promise<T> {
+  const startedAt = Date.now();
   let lastError: unknown;
+
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const elapsed = Date.now() - startedAt;
+    const remainingBudget = SERVER_RETRY_BUDGET_MS - elapsed;
+    const attemptTimeout = Math.max(1_000, Math.min(timeoutMs, remainingBudget));
+
     try {
-      return await fn();
+      return await withTimeout(fn(), attemptTimeout);
     } catch (err) {
       lastError = err;
+      const isTimeout = err instanceof ApiError && err.code === 'REQUEST_TIMEOUT';
       const status = getHttpStatus(err);
       const isTransient = status === 503 || status === 502 || status === 504 || status === 429;
-      if (!isTransient || attempt === maxAttempts) {
+      const enoughTimeToRetry = SERVER_RETRY_BUDGET_MS - (Date.now() - startedAt) > 10_000;
+
+      if (isTimeout || !isTransient || attempt === maxAttempts || !enoughTimeToRetry) {
         break;
       }
+
       const delayMs = 600 * attempt;
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
+
   throw mapGeminiError(lastError);
 }
 
